@@ -28,6 +28,17 @@ jobs:
           zip -j dylibs.zip build/*.dylib
           cp dylibs.zip release/
       - name: Publish release
-        run: gh release create "dylibs-${GITHUB_SHA}" release/* --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" --title "Dylibs ${GITHUB_SHA::7}" --notes "Built from commit ${GITHUB_SHA}." --latest=false
+        run: |
+          TAG="dylibs-${GITHUB_SHA}"
+          ZIP_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/dylibs.zip"
+      
+          gh release create "$TAG" release/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Dylibs ${GITHUB_SHA::7}" \
+            --notes "Built from commit ${GITHUB_SHA}.
+      
+          **[Download all dylibs (ZIP)](${ZIP_URL})**" \
+            --latest
         env:
           GH_TOKEN: ${{ github.token }}
