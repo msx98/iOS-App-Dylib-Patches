@@ -1,5 +1,7 @@
 # iOS-App-Dylib-Patches
 
+**[Download the latest release](https://github.com/msx98/iOS-App-Dylib-Patches/releases/latest)**
+
 Tweaks for iOS apps running inside [LiveContainer](https://github.com/LiveContainer/LiveContainer). Can be deployed over a local TCP socket without jailbreak.
 
 ## [Tweaks](/src/tweaks/) (`src/tweaks/`)

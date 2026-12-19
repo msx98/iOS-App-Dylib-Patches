@@ -1,0 +1,87 @@
+name: Release dylibs
+
+on:
+  push:
+    branches:
+      - main
+      - autobuild
+
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Configure build
+        run: cmake -B build-cmake
+      - name: Build and package dylibs
+        shell: bash
+        run: |
+          mkdir -p release
+          TAG="dylibs-${GITHUB_SHA}"
+          BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+          printf 'Built from commit %s.\n\n**[Download all dylibs (ZIP)](%s/dylibs.zip)**\n\n' "$GITHUB_SHA" "$BASE" > notes.md
+          SUCCESS=0
+          FAILED=0
+          TARGETS=$(sed -nE 's/^[[:space:]]*add_tweak\(([A-Za-z0-9_-]+).*/\1/p' CMakeLists.txt)
+          if [ -z "$TARGETS" ]; then
+            echo "No dylib targets found"
+            exit 1
+          fi
+          for dylib in $TARGETS; do
+            log="release/${dylib}.log"
+            echo "::group::Building ${dylib}"
+            rm -f "build/${dylib}.dylib"
+            if cmake --build build-cmake --target "$dylib" --parallel 2 >"$log" 2>&1 &&
+               cp "build/${dylib}.dylib" release/; then
+              rm "$log"
+              echo "- [x] [${dylib}.dylib](${BASE}/${dylib}.dylib)" >> notes.md
+              SUCCESS=$((SUCCESS + 1))
+            else
+              rm -f "release/${dylib}.dylib"
+              echo "Build failed or artifact missing" >> "$log"
+              cat "$log"
+              echo "::warning::${dylib} failed to build"
+              echo "- [ ] ${dylib} — [Build log](${BASE}/${dylib}.log)" >> notes.md
+              FAILED=$((FAILED + 1))
+            fi
+            echo "::endgroup::"
+          done
+          printf '\n**%s successful, %s failed.**\n' "$SUCCESS" "$FAILED" >> notes.md
+          zip -j dylibs.zip release/*
+          mv dylibs.zip release/
+          echo "FAILED=${FAILED}" >> "$GITHUB_ENV"
+
+      - name: Publish release
+        shell: bash
+        run: |
+          TAG="dylibs-${GITHUB_SHA}"
+          if [ "$FAILED" -eq 0 ]; then
+            FLAGS=(--latest)
+          else
+            FLAGS=(--prerelease --latest=false)
+          fi
+          gh release create "$TAG" release/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Dylibs ${GITHUB_SHA::7}" \
+            --notes-file notes.md \
+            "${FLAGS[@]}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Check build results
+        if: always()
+        shell: bash
+        run: |
+          if [ "${FAILED:-0}" -gt 0 ]; then
+            echo "::error::${FAILED} dylib targets failed"
+            exit 1
+          fi

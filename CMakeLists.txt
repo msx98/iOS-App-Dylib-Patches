@@ -129,10 +129,18 @@ add_tweak(GrindrAds          src/tweaks/grindr/GrindrAds.m)
 add_tweak(SafariPopupBlocker src/tweaks/grindr/SafariPopupBlocker.m)
 add_tweak(Unity              src/tweaks/grindr/Unity.m)
 add_tweak(Vungle             src/tweaks/grindr/Vungle.m)
+add_tweak(GrindrAdBlock      src/tweaks/grindr/GrindrAdBlock.m
+          FRAMEWORKS UserNotifications)
+add_tweak(SSL                src/tweaks/grindr/SSL.m
+          FRAMEWORKS Security)
 
 # ── General ───────────────────────────────────────────────────────────────────
 add_tweak(Contacts src/tweaks/general/Contacts.m
           FRAMEWORKS Contacts)
+add_tweak(LocationSpoof src/tweaks/general/LocationSpoof.m
+          FRAMEWORKS CoreLocation CoreTelephony)
+add_tweak(Force-iPhone src/tweaks/general/Force-iPhone.m)
+add_tweak(Force-iPad src/tweaks/general/Force-iPad.m)
 
 # ── UI ────────────────────────────────────────────────────────────────────────
 add_tweak(DisableScreenCaptureDetection src/tweaks/UI/DisableScreenCaptureDetection.m)
