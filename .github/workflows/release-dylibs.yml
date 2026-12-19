@@ -5,6 +5,9 @@ on:
     branches:
       - main
       - autobuild
+    paths:
+      - 'src/**'
+      - 'CMakeLists.txt'
 
   workflow_dispatch:
 
