@@ -76,3 +76,12 @@ jobs:
             "${FLAGS[@]}"
         env:
           GH_TOKEN: ${{ github.token }}
+
+      - name: Check build results
+        if: always()
+        shell: bash
+        run: |
+          if [ "${FAILED:-0}" -gt 0 ]; then
+            echo "::error::${FAILED} dylib targets failed"
+            exit 1
+          fi
